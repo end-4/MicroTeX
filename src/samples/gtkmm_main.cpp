@@ -18,9 +18,13 @@
 #include <gtkmm/spinbutton.h>
 #include <gtkmm/window.h>
 
+#ifdef HAVE_GTKSOURCEVIEW
 #include <gtksourceviewmm/init.h>
 #include <gtksourceviewmm/languagemanager.h>
 #include <gtksourceviewmm/view.h>
+#else
+#include <gtkmm/textview.h>
+#endif
 
 #include <pangomm/init.h>
 
@@ -125,7 +129,12 @@ protected:
 
 class MainWindow : public Gtk::Window {
 protected:
+#ifdef HAVE_GTKSOURCEVIEW
   Gsv::View _tex_editor;
+#else
+  // Without gtksourceviewmm the editor is a plain text view (no highlighting)
+  Gtk::TextView _tex_editor;
+#endif
   Gtk::SpinButton _size_spin;
   TeXDrawingArea _tex;
 
@@ -146,8 +155,10 @@ public:
       _save("Save as SVG"),
       _side_box(Gtk::ORIENTATION_VERTICAL),
       _samples() {
+#ifdef HAVE_GTKSOURCEVIEW
     // init before use
     Gsv::init();
+#endif
 
     set_border_width(10);
     set_size_request(1220, 640);
@@ -156,6 +167,7 @@ public:
     _drawing_scroller.set_policy(Gtk::POLICY_AUTOMATIC, Gtk::POLICY_AUTOMATIC);
     _drawing_scroller.add(_tex);
 
+#ifdef HAVE_GTKSOURCEVIEW
     auto lang = Gsv::LanguageManager::get_default()->get_language("latex");
     auto buffer = Gsv::Buffer::create(lang);
     buffer->set_highlight_syntax(true);
@@ -163,6 +175,7 @@ public:
     _tex_editor.set_show_line_numbers(true);
     _tex_editor.set_highlight_current_line(true);
     _tex_editor.set_tab_width(4);
+#endif
     _tex_editor.override_font(Pango::FontDescription("Monospace 12"));
     _tex_editor.signal_key_press_event().connect(
       sigc::mem_fun(*this, &MainWindow::on_text_key_press), false
