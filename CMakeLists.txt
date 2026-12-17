@@ -212,7 +212,10 @@ elseif (UNIX)
     target_compile_definitions(LaTeX PUBLIC -DBUILD_GTK)
     find_package(Fontconfig REQUIRED)
     pkg_check_modules(GTKMM REQUIRED IMPORTED_TARGET gtkmm-3.0)
-    pkg_check_modules(GSVMM REQUIRED IMPORTED_TARGET gtksourceviewmm-3.0)
+    # Only the GUI sample's editor uses gtksourceviewmm (syntax highlighting).
+    # It is optional: without it the editor falls back to a plain Gtk::TextView,
+    # and the headless mode does not need it at all.
+    pkg_search_module(GSVMM IMPORTED_TARGET gtksourceviewmm-4.0 gtksourceviewmm-3.0)
     pkg_check_modules(CairoMM REQUIRED IMPORTED_TARGET cairomm-1.0)
     target_sources(LaTeX PRIVATE
             src/platform/cairo/graphic_cairo.cpp
@@ -225,10 +228,19 @@ elseif (UNIX)
     add_executable(LaTeXGtkSample
             src/samples/gtkmm_main.cpp
             )
-    target_link_libraries(LaTeXGtkSample PRIVATE
-            PkgConfig::GSVMM
-            LaTeX
-            )
+    if (GSVMM_FOUND)
+        target_compile_definitions(LaTeXGtkSample PRIVATE -DHAVE_GTKSOURCEVIEW)
+        target_link_libraries(LaTeXGtkSample PRIVATE
+                PkgConfig::GSVMM
+                LaTeX
+                )
+    else ()
+        message(STATUS "gtksourceviewmm not found: the GUI editor will have no syntax highlighting")
+        target_link_libraries(LaTeXGtkSample PRIVATE
+                PkgConfig::GTKMM
+                LaTeX
+                )
+    endif ()
     set_target_properties(LaTeXGtkSample PROPERTIES OUTPUT_NAME LaTeX)
 else ()
     message(STATUS "We are working on a unknown platform")
